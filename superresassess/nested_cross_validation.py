@@ -19,6 +19,10 @@ class NestedCrossValidation(KFoldCrossValidation):
         log_versions = []
         epochs_outer = []
         for ii in range(len(self._splits)):
+            # Reset the epoch limits: the outer refit below fixes them to the
+            # selected epoch count, which must not cap the next inner loop.
+            self.fold.min_epochs = 0
+            self.fold.max_epochs = self.experiment_config.max_epochs
             split_copy = self._splits.copy()
             _ = split_copy.pop(ii)
             inner = split_copy
@@ -71,6 +75,8 @@ class NestedCrossValidation(KFoldCrossValidation):
             / "refit"
             / "refit.ckpt"
         )
+        self.fold.min_epochs = self.num_epochs_for_refit
+        self.fold.max_epochs = self.num_epochs_for_refit
         self.fold.version = "refit"
         self.fold.train_model([i for j in self._splits for i in j], best_model_path)
 
