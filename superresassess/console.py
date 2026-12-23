@@ -1,3 +1,5 @@
+import os
+
 import typer
 from pathlib import Path
 
@@ -5,6 +7,11 @@ from superresassess.data import HCP_T2W
 from superresassess.preprocessing import PrepareHRLRData
 from superresassess.experiments import setup_experiments
 from superresassess.assessment.loop import Loop
+
+# GPUs used by `assess run`, numbered as in nvidia-smi. Leave out the GPU that drives
+# the screen, otherwise the desktop freezes. Keep it at three GPUs: the batch size is
+# per GPU, so another number changes the training.
+TRAINING_GPUS = "0,1,2"
 
 app = typer.Typer()
 
@@ -96,7 +103,15 @@ def run(
     cleanup_dir: Path = typer.Argument(
         default=Path("./logs"), help="Path to the logging folder"
     ),
+    gpus: str = typer.Option(
+        TRAINING_GPUS, help="GPUs to train on, numbered as in nvidia-smi"
+    ),
 ):
+    # The training scripts are started as subprocesses, which inherit these variables
+    # and therefore only see the selected GPUs.
+    os.environ["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
+    os.environ["CUDA_VISIBLE_DEVICES"] = gpus
+
     experiment_list = list(individual_experiment_folder.glob("**/*.yaml"))
     experiment_list.sort()
     for experiment in experiment_list:
